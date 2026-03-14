@@ -1,0 +1,79 @@
+workflows:
+  ios-workflow:
+    name: iOS Build
+    max_build_duration: 120
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch:
+        include_patterns:
+          - main
+          - develop
+    scripts:
+      - name: Get Flutter packages
+        script: flutter packages pub get
+      
+      - name: Build iOS
+        script: |
+          flutter build ios --release --no-codesign
+      
+      - name: Create IPA
+        script: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          mv Runner.app Payload/
+          zip -r -q app.ipa Payload
+          mv app.ipa ../../../
+    
+    artifacts:
+      - app.ipa
+      - build/ios/iphoneos/Runner.app
+    
+    publishing:
+      email:
+        recipients:
+          - $CODEMAGIC_EMAIL
+        notify:
+          success: true
+          failure: true
+
+  android-workflow:
+    name: Android Build
+    max_build_duration: 120
+    environment:
+      flutter: stable
+      java: default
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch:
+        include_patterns:
+          - main
+          - develop
+    scripts:
+      - name: Get Flutter packages
+        script: flutter packages pub get
+      
+      - name: Build APK
+        script: flutter build apk --release
+      
+      - name: Build AAB
+        script: flutter build appbundle --release
+    
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/bundle/release/app-release.aab
+    
+    publishing:
+      email:
+        recipients:
+          - $CODEMAGIC_EMAIL
+        notify:
+          success: true
+          failure: true
